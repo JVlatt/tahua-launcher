@@ -49,6 +49,8 @@ L'onglet **Sélections de slices** crée les presets que les plugins Slice et St
 
 L'outil **Sélection** choisit d'abord des slices, puis **Grouper** (Ctrl+G) en fait un groupe ; elles peuvent aussi aller dans un groupe existant.
 
+Quand des pièces se superposent, les petites sont dessinées sur les grandes et l'étiquette sous la souris les liste toutes : **Tab** passe à celle du dessous, et le clic prend celle qui est allumée. L'œil d'une ligne de la liste masque ses slices : elles ne se voient plus et ne se cliquent plus, mais restent dans le preset. **Tout afficher** les fait revenir.
+
 La liste au-dessus du dessin choisit le screen affiché. Celle de droite montre ses **familles**, ou toutes ses **slices** une par une, dans l'ordre de l'Advanced Output ; passer la souris sur une ligne montre où elle est. Les pastilles ont la couleur des groupes, et le filtre **Pas prises** montre ce qui n'est pas dans le preset.
 
 **Enregistrer** (Ctrl+S) écrit les presets dans `Documents/Tahua/Slices/selections.xml`, et les plugins suivent. Une `*` signale ce qui n'est pas enregistré. Ctrl+Z annule, Ctrl+Y rétablit. **Relire** recharge le fichier Advanced Output après une modification dans Resolume.

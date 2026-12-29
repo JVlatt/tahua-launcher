@@ -435,8 +435,24 @@ select {
   background: transparent;
   color: var(--muted);
 }
-.rows li:not(:hover, :focus-within, .current) .on-row {
+.rows li:not(:hover, :focus-within, .current, .away) .on-row {
   visibility: hidden;
+}
+.rows .eye {
+  display: flex;
+  padding: 1px 2px;
+}
+/* The name has the room when the eye is not needed. */
+.rows li:not(:hover, :focus-within, .away) .eye {
+  display: none;
+}
+.eye svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+.rows li.away .row {
+  color: var(--muted);
 }
 .rows .none {
   padding: 8px;
@@ -499,9 +515,10 @@ select {
   stroke: var(--border);
   pointer-events: none;
 }
+/* What is not picked hides most of what is behind it, so that a picked slice never looks like the one it lies on. */
 #canvas > path {
-  fill: var(--muted);
-  fill-opacity: 0.1;
+  fill: var(--surface);
+  fill-opacity: 0.75;
   fill-rule: evenodd;
   stroke: var(--muted);
   stroke-width: 1;
@@ -509,11 +526,8 @@ select {
 }
 #canvas > path.picked {
   fill: var(--block, var(--text));
-  fill-opacity: 0.4;
-  stroke: var(--block, var(--text));
-}
-#canvas > path.picked.active {
-  fill-opacity: 0.75;
+  fill-opacity: 1;
+  stroke: var(--surface);
 }
 #canvas > path.dim {
   fill-opacity: 0;
@@ -521,24 +535,17 @@ select {
   stroke-opacity: 0.35;
 }
 #canvas > path.free {
-  fill: var(--text);
-  fill-opacity: 0.3;
-  stroke: var(--text);
-}
-#canvas > path.lit {
-  fill-opacity: 0.95;
-  stroke: var(--text);
-  stroke-width: 2;
+  fill: var(--muted);
+  fill-opacity: 1;
+  stroke: var(--surface);
 }
 #canvas > path.chosen {
   fill: var(--highlight);
-  fill-opacity: 0.5;
-  stroke: var(--highlight);
-  stroke-width: 2;
+  fill-opacity: 1;
+  stroke: var(--surface);
 }
-#canvas > path:hover {
-  stroke: var(--text);
-  stroke-width: 2.5;
+#canvas > path.away {
+  display: none;
 }
 #canvas[data-tool="pan"],
 #canvas[data-tool="pan"] > path {
@@ -553,6 +560,19 @@ select {
   fill-rule: evenodd;
   stroke: var(--highlight);
   stroke-width: 3;
+}
+/* Under the pointer, the colour of the slice stays visible. */
+#canvas .highlight path.target {
+  fill-opacity: 0.35;
+}
+#canvas .highlight path.near {
+  fill-opacity: 0;
+  stroke-width: 1.5;
+}
+#canvas .highlight path.away {
+  fill-opacity: 0;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
 }
 #canvas .marquee {
   fill: var(--effect);
@@ -576,14 +596,27 @@ select {
   position: absolute;
   z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
   padding: 3px 9px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
   white-space: nowrap;
   pointer-events: none;
+}
+#hovered > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#hovered > div:not(.current) {
+  opacity: 0.55;
+}
+#show-all {
+  position: absolute;
+  top: 8px;
+  right: 8px;
 }
 
 dialog {

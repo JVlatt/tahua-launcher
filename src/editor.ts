@@ -55,8 +55,12 @@ let showError: (error: unknown) => void = () => {};
 const outputs = new Map<string, Output | string>();
 const shapes = new Map<string, SVGPathElement>();
 let drawn = "";
-/** The shapes lit because the pointer is on one of them. */
-let lit: SVGPathElement[] = [];
+/** Keys of the slices put out of the way: neither drawn nor clickable, but still in the preset. */
+const hidden = new Set<string>();
+/** Where the pointer is on the canvas, the slices under it from top to bottom, and which one a click takes. */
+let pointer: { clientX: number; clientY: number } | null = null;
+let pile: string[] = [];
+let depth = 0;
 let hoveredKey: string | undefined;
 let view = { x: 0, y: 0, width: 1, height: 1 };
 
@@ -345,15 +349,15 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-/** Shows where slices are, over the others. */
-function highlight(slices: Slice[]) {
+/** Shows where slices are, over the others. With a target, the others are only what goes with it. */
+function highlight(slices: Slice[], target?: string) {
   const canvas = $<SVGSVGElement>("canvas");
   canvas.querySelector(".highlight")?.remove();
   const group = svg("g", { class: "highlight" });
   for (const { key } of slices) {
     const shape = shapes.get(key)?.cloneNode() as SVGPathElement | undefined;
     if (!shape) continue;
-    shape.removeAttribute("class");
+    shape.setAttribute("class", hidden.has(key) ? "away" : target === undefined ? "" : key === target ? "target" : "near");
     group.append(shape);
   }
   if (group.childElementCount) canvas.append(group);
@@ -366,6 +370,31 @@ function dotOf(block: number) {
   const dot = element("span", { className: "dot" });
   dot.style.background = colorOf(block);
   return dot;
+}
+
+function setHidden(slices: Slice[], hide: boolean) {
+  for (const { key } of slices) {
+    if (hide) {
+      hidden.add(key);
+      chosen.delete(key);
+    } else hidden.delete(key);
+  }
+  renderPicks();
+}
+
+function eyeOf(name: string, slices: Slice[]) {
+  const away = slices.every((s) => hidden.has(s.key));
+  const icon = svg("svg", { viewBox: "0 0 16 16", width: "15", height: "15", "aria-hidden": "true" });
+  icon.append(svg("path", { d: "M1 8Q8 0 15 8Q8 16 1 8Z" }), svg("circle", { cx: "8", cy: "8", r: "2.2" }));
+  if (away) icon.append(svg("path", { d: "M2.5 13.5L13.5 2.5" }));
+  const label = away ? "Afficher sur le dessin" : "Masquer sur le dessin";
+  const eye = element("button", { className: "on-row eye", type: "button", title: label, ariaLabel: `${label} : ${name}` });
+  eye.append(icon);
+  eye.onclick = () => {
+    setHidden(slices, !away);
+    highlight(slices);
+  };
+  return eye;
 }
 
 /** A row with a checkbox that picks slices for the active block, and the blocks they are in. */
@@ -388,7 +417,8 @@ function pickRow(name: string, slices: Slice[]) {
     ...used.map((block) => `${nameOf(block)} : ${counts.get(block)}`),
     ...(picked < slices.length ? [`Pas prises : ${slices.length - picked}`] : []),
   ].join("\n");
-  const row = element("li", {}, box, element("span", { className: "row", title: name, onclick: () => toggle(slices) }, name), where);
+  const row = element("li", {}, box, element("span", { className: "row", title: name, onclick: () => toggle(slices) }, name), eyeOf(name, slices), where);
+  row.classList.toggle("away", slices.every((s) => hidden.has(s.key)));
   row.onpointerenter = () => highlight(slices);
   return row;
 }
@@ -555,7 +585,7 @@ function drawShapes() {
   const sameFile = wanted.split("\n")[0] === drawn.split("\n")[0];
   drawn = wanted;
   shapes.clear();
-  lit = [];
+  if (!sameFile) hidden.clear();
   const canvas = $<SVGSVGElement>("canvas");
   canvas.replaceChildren();
   if (!output) return;
@@ -593,33 +623,50 @@ function zoom(factor: number, at = { x: view.x + view.width / 2, y: view.y + vie
   applyView();
 }
 
-/** Names the slice under the pointer and its group, and lights the whole group. */
-function hover(key: string | undefined, event?: MouseEvent) {
+/** Finds the slices under the pointer and shows the one a click takes. */
+function point() {
+  const at = pointer
+    ? document
+        .elementsFromPoint(pointer.clientX, pointer.clientY)
+        .map((el) => (el as SVGElement).dataset?.key)
+        .filter((key) => key !== undefined)
+    : [];
+  if (at.join() !== pile.join()) depth = 0;
+  pile = at;
+  hover(pile[depth]);
+}
+
+/** Lights a slice with its whole group, and names those under the pointer. */
+function hover(key: string | undefined) {
   const label = $("hovered");
   if (key !== hoveredKey) {
     hoveredKey = key;
-    for (const shape of lit) shape.classList.remove("lit");
     const block = blocks.get(key ?? "");
     const grouped = block !== undefined && block !== SINGLES;
-    lit = [...shapes].filter(([k]) => (grouped ? blocks.get(k) === block : k === key)).map(([, shape]) => shape);
-    for (const shape of lit) shape.classList.add("lit");
-    const slice = key ? visibleSlices().find((s) => s.key === key) : undefined;
-    label.hidden = !slice;
-    if (slice) {
-      const state = grouped ? nameOf(block) : block === SINGLES ? "Slice seule" : "Pas prise";
-      label.replaceChildren(
-        ...(block === undefined ? [] : [dotOf(block)]),
-        element("strong", {}, state),
-        element("span", { className: "muted" }, slice.name),
-      );
-    }
+    highlight(visibleSlices().filter((s) => (grouped ? blocks.get(s.key) === block : s.key === key)), key);
   }
-  if (label.hidden || !event) return;
+  label.hidden = !key;
+  if (!key || !pointer) return;
+  // A deep pile is shown around the slice that is lit.
+  const first = Math.max(0, depth - 7);
+  const names = new Map(visibleSlices().map((s) => [s.key, s.name]));
+  label.replaceChildren(
+    ...pile.slice(first, first + 8).map((k) => {
+      const block = blocks.get(k);
+      const state = block === undefined ? "Pas prise" : block === SINGLES ? "Slice seule" : nameOf(block);
+      const line = element("div", { className: k === key ? "current" : "" });
+      if (block !== undefined) line.append(dotOf(block));
+      line.append(element("strong", {}, state), element("span", { className: "muted" }, names.get(k) ?? ""));
+      return line;
+    }),
+  );
+  if (pile.length > 1) label.append(element("span", { className: "muted" }, `Tab : celle du dessous (${depth + 1}/${pile.length})`));
   const area = $("canvas").getBoundingClientRect();
-  const x = event.clientX - area.left;
-  const y = event.clientY - area.top;
+  const x = pointer.clientX - area.left;
+  const y = pointer.clientY - area.top;
+  const above = Math.max(0, y - label.offsetHeight - 10);
   label.style.left = `${Math.max(0, Math.min(x + 14, area.width - label.offsetWidth))}px`;
-  label.style.top = `${y + 18 + label.offsetHeight > area.height ? y - label.offsetHeight - 10 : y + 18}px`;
+  label.style.top = `${y + 18 + label.offsetHeight > area.height ? above : y + 18}px`;
 }
 
 function setUpCanvas() {
@@ -628,15 +675,18 @@ function setUpCanvas() {
 
   canvas.addEventListener("pointerdown", (event) => {
     if (!currentOutput()) return;
-    const key = (event.target as SVGElement).dataset.key ?? null;
+    pointer = event;
+    point();
+    const key = pile[depth] ?? null;
+    pointer = null;
     drag = { from: toCanvas(event), key, pan: event.button !== 0 || tool === "pan", frame: null };
     hover(undefined);
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener("pointermove", (event) => {
-    const key = (event.target as SVGElement).dataset?.key;
     if (!drag) {
-      hover(key, event);
+      pointer = event;
+      point();
       return;
     }
     const to = toCanvas(event);
@@ -658,6 +708,7 @@ function setUpCanvas() {
   canvas.addEventListener("pointerup", (event) => {
     const done = drag;
     drag = null;
+    pointer = event;
     if (!done || done.pan) return;
     if (!done.frame) {
       const slice = visibleSlices().find((s) => s.key === done.key);
@@ -672,7 +723,8 @@ function setUpCanvas() {
     const [x0, x1] = [Math.min(done.from.x, to.x), Math.max(done.from.x, to.x)];
     const [y0, y1] = [Math.min(done.from.y, to.y), Math.max(done.from.y, to.y)];
     // A slice is in the frame when its centre is.
-    const inside = visibleSlices().filter(({ box }) => {
+    const inside = visibleSlices().filter(({ key, box }) => {
+      if (hidden.has(key)) return false;
       const [x, y] = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
       return x >= x0 && x <= x1 && y >= y0 && y <= y1;
     });
@@ -684,7 +736,10 @@ function setUpCanvas() {
     drag?.frame?.remove();
     drag = null;
   });
-  canvas.addEventListener("pointerleave", () => hover(undefined));
+  canvas.addEventListener("pointerleave", () => {
+    pointer = null;
+    point();
+  });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("dblclick", (event) => {
     if (!(event.target as SVGElement).dataset.key) fitView();
@@ -712,13 +767,17 @@ function renderPicks(): number {
   for (const slice of visibleSlices()) {
     const shape = shapes.get(slice.key);
     const block = blocks.get(slice.key);
-    const classes = block === undefined ? [] : block === active ? ["picked", "active"] : ["picked"];
+    const classes = block === undefined ? [] : ["picked"];
+    if (hidden.has(slice.key)) classes.push("away");
     if (filter !== "all") classes.push(!passes(slice) ? "dim" : filter === "free" ? "free" : "");
     if (chosen.has(slice.key)) classes.push("chosen");
     shape?.setAttribute("class", classes.join(" "));
     shape?.style.setProperty("--block", block === undefined ? "" : colorOf(block));
   }
+  $("show-all").hidden = !hidden.size;
+  $("show-all").textContent = `Tout afficher · ${hidden.size} masquée${hidden.size > 1 ? "s" : ""}`;
   hover(undefined);
+  if (pointer) point();
   $("chosen-bar").hidden = !chosen.size;
   $("hint").hidden = !!chosen.size;
   $("chosen-count").textContent = `${chosen.size} slice${chosen.size > 1 ? "s choisies" : " choisie"}`;
@@ -794,6 +853,10 @@ function setUp() {
   $("zoom-in").onclick = () => zoom(0.7);
   $("zoom-out").onclick = () => zoom(1 / 0.7);
   $("zoom-fit").onclick = fitView;
+  $("show-all").onclick = () => {
+    hidden.clear();
+    renderPicks();
+  };
   $("filter").onclick = (event) => {
     filter = ((event.target as HTMLElement).dataset.filter as typeof filter) ?? filter;
     renderPicks();
@@ -853,6 +916,12 @@ function setUp() {
       if (key === "escape") {
         menu.open = false;
         if (chosen.size) choose([...chosen], () => false);
+      }
+      const text = on instanceof HTMLInputElement && on.type !== "checkbox";
+      if (key === "tab" && !text && pointer && pile.length > 1) {
+        event.preventDefault();
+        depth = (depth + (event.shiftKey ? pile.length - 1 : 1)) % pile.length;
+        hover(pile[depth]);
       }
       // By place on the keyboard: an AZERTY one needs Shift to type digits.
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
