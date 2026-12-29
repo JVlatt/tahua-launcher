@@ -26,7 +26,11 @@
         </h1>
         <p class="subtitle">Launcher · Plugins FFGL pour Resolume</p>
       </div>
-      <div class="actions">
+      <nav class="tabs">
+        <button data-view="plugins" class="current" type="button">Plugins</button>
+        <button id="selections-tab" data-view="selections" type="button">Sélections de slices</button>
+      </nav>
+      <div class="actions" data-in="plugins">
         <button id="refresh" class="ghost" type="button">Rafraîchir</button>
         <button id="update-all" type="button">Tout mettre à jour</button>
       </div>
@@ -36,16 +40,115 @@
     <div id="running" class="banner warning" hidden></div>
     <div id="error" class="banner error" hidden></div>
 
-    <section class="targets">
+    <section class="targets" data-in="plugins">
       <span class="label">Installer dans</span>
       <div id="targets"></div>
     </section>
 
-    <main id="plugins" aria-live="polite">
+    <main id="plugins" data-in="plugins" aria-live="polite">
       <p class="empty">Chargement du catalogue…</p>
     </main>
 
-    <footer>
+    <main id="selections" data-in="selections" hidden>
+      <div class="toolbar bar">
+        <select id="file-list" aria-label="Fichier Advanced Output" title="Fichier Advanced Output"></select>
+        <button id="file-open" class="ghost small" type="button">Ouvrir…</button>
+        <span class="muted" aria-hidden="true">›</span>
+        <select id="preset-list" aria-label="Preset" title="Preset"></select>
+        <button id="preset-new" class="ghost small" type="button">Nouveau preset</button>
+        <details id="preset-menu" class="menu">
+          <summary class="small" aria-label="Modifier le preset" title="Renommer, dupliquer, supprimer…">⋯</summary>
+          <div class="menu-items">
+            <label class="muted" for="preset-name">Nom du preset</label>
+            <input id="preset-name" type="text" spellcheck="false" />
+            <button id="preset-duplicate" type="button">Dupliquer</button>
+            <button id="output-change" type="button">Déplacer vers un autre fichier…</button>
+            <button id="output-reload" type="button">Relire l'Advanced Output</button>
+            <button id="preset-delete" class="danger" type="button">Supprimer</button>
+          </div>
+        </details>
+        <span class="spacer"></span>
+        <button id="undo" class="ghost small" type="button" title="Ctrl+Z">Annuler</button>
+        <button id="redo" class="ghost small" type="button" title="Ctrl+Y">Rétablir</button>
+        <button id="save" class="small" type="button" title="Ctrl+S" disabled>Enregistrer</button>
+      </div>
+
+      <section id="stage" class="stage">
+        <div class="toolbar">
+          <div class="tabs" id="tools">
+            <button data-tool="add" class="small" type="button" title="Clic ou cadre : ajouter au groupe actif. Recliquer retire.">Ajouter</button>
+            <button data-tool="remove" class="small" type="button" title="Clic ou cadre : retirer du preset">Retirer</button>
+            <button data-tool="choose" class="small" type="button" title="Choisir des slices, puis les grouper (Ctrl+G)">Sélection</button>
+            <button data-tool="pan" class="small" type="button" title="Glisser le dessin. Le clic droit glissé marche avec tous les outils.">Déplacer</button>
+          </div>
+          <select id="screen-list" aria-label="Screen affiché" title="Screen affiché"></select>
+          <button id="zoom-out" class="ghost small" type="button" aria-label="Dézoomer" title="Dézoomer">−</button>
+          <button id="zoom-in" class="ghost small" type="button" aria-label="Zoomer" title="Zoomer">+</button>
+          <button id="zoom-fit" class="ghost small" type="button">Recadrer</button>
+        </div>
+        <div id="missing" class="missing"></div>
+        <div class="canvas-box">
+          <svg id="canvas" tabindex="0" aria-label="Slices de la composition"></svg>
+          <div id="hovered" hidden></div>
+        </div>
+        <div id="chosen-bar" class="toolbar" hidden>
+          <span id="chosen-count"></span>
+          <button id="chosen-group" class="small" type="button" title="Ctrl+G">Grouper</button>
+          <select id="chosen-to" aria-label="Envoyer vers un groupe"></select>
+          <button id="chosen-remove" class="ghost small" type="button">Retirer du preset</button>
+          <button id="chosen-clear" class="ghost small" type="button" title="Échap">Désélectionner</button>
+        </div>
+        <p id="hint" class="hint">Molette : zoom · Clic droit glissé : déplacer · Alt + cadre : retirer · Double-clic dans le vide : recadrer</p>
+      </section>
+
+      <aside class="column" id="blocks">
+        <div class="head">
+          <h2>Groupes</h2>
+          <button id="group-new" class="ghost small" type="button">Nouveau groupe</button>
+        </div>
+        <ul id="block-list" class="rows"></ul>
+        <div class="head">
+          <h2>Liste</h2>
+          <div class="tabs" id="list-mode">
+            <button data-mode="families" class="small current" type="button">Familles</button>
+            <button data-mode="slices" class="small" type="button">Slices</button>
+          </div>
+        </div>
+        <div class="tabs" id="filter">
+          <button data-filter="all" class="small" type="button">Toutes</button>
+          <button data-filter="active" class="small" type="button">Groupe actif</button>
+          <button data-filter="free" class="small" type="button">Pas prises</button>
+        </div>
+        <input id="family-search" type="search" placeholder="Rechercher" aria-label="Rechercher une famille ou une slice" spellcheck="false" />
+        <ul id="family-list" class="rows grow"></ul>
+      </aside>
+
+      <div id="no-preset" class="empty" hidden>
+        <p id="no-preset-text">Un preset de sélection part d'un fichier Advanced Output de Resolume.</p>
+        <button id="preset-first" type="button">Créer un preset</button>
+      </div>
+    </main>
+
+    <dialog id="output-dialog">
+      <h2>Fichier Advanced Output</h2>
+      <ul id="output-list" class="rows"></ul>
+      <div class="dialog-actions">
+        <button id="output-browse" type="button">Parcourir…</button>
+        <button id="output-cancel" class="ghost" type="button">Annuler</button>
+      </div>
+    </dialog>
+
+    <dialog id="unsaved-dialog">
+      <h2>Enregistrer les sélections de slices ?</h2>
+      <p>Des changements ne sont pas enregistrés.</p>
+      <form method="dialog" class="dialog-actions">
+        <button value="save">Enregistrer</button>
+        <button value="discard" class="ghost danger">Ne pas enregistrer</button>
+        <button value="" class="ghost">Annuler</button>
+      </form>
+    </dialog>
+
+    <footer data-in="plugins">
       <span id="footer-info"></span>
       <span>Redémarrez Resolume pour charger les changements.</span>
     </footer>

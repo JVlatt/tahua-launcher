@@ -1,5 +1,6 @@
 mod installer;
 mod manifest;
+mod selections;
 mod state;
 mod targets;
 
@@ -191,8 +192,18 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![fetch_catalog, overview, install_plugin, uninstall_plugin])
+        .invoke_handler(tauri::generate_handler![
+            fetch_catalog,
+            overview,
+            install_plugin,
+            uninstall_plugin,
+            selections::read_selections,
+            selections::save_selections,
+            selections::list_outputs,
+            selections::read_output
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

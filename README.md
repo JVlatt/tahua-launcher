@@ -6,6 +6,7 @@ Application Windows et macOS pour installer, mettre à jour et désinstaller les
 - Le launcher installe le bon binaire selon l'OS (`.dll` sous Windows, `.bundle` universel sous macOS) dans `Documents/Resolume Arena/Extra Effects` et/ou `Documents/Resolume Avenue/Extra Effects`.
 - Chaque téléchargement est vérifié par sha256.
 - Les installations sont bloquées tant que Resolume tourne, car il verrouille les plugins chargés.
+- Un éditeur crée les sélections de slices utilisées par les plugins Slice et Stage3D.
 - Le launcher se met lui-même à jour : un bandeau propose la nouvelle version au démarrage.
 
 ## Installer le launcher
@@ -38,6 +39,22 @@ Les plugins installés par le launcher ne sont pas mis en quarantaine par macOS 
 
 Un plugin copié à la main, sans le launcher, apparaît comme « version inconnue ». Un clic sur **Mettre à jour** le remplace par la version du catalogue.
 
+## Sélections de slices
+
+L'onglet **Sélections de slices** crée les presets que les plugins Slice et Stage3D proposent dans leur liste Slice Preset. Resolume peut rester ouvert.
+
+1. **Ouvrir…** choisit un fichier Advanced Output (ceux de Resolume sont listés, **Parcourir…** ouvre les autres). Chaque fichier a ses presets : les deux listes en haut choisissent le fichier puis le preset, et **Nouveau preset** en crée un pour le fichier affiché. Le menu **⋯** renomme, duplique, déplace vers un autre fichier ou supprime.
+2. Choisis le groupe actif à droite, ou **Slices seules** ; **Nouveau groupe** en crée un. Un groupe compte comme une seule slice pour les plugins. Les touches 1 à 9 choisissent un groupe, 0 les slices seules.
+3. Ajoute des slices au groupe actif : clic ou cadre à la souris avec l'outil **Ajouter** (le cadre prend les slices dont le centre est dedans), ou cases de la liste. Une slice n'est que dans un groupe : l'ajouter ailleurs la déplace. Recliquer dessus la retire, l'outil **Retirer** et Alt + cadre aussi.
+
+L'outil **Sélection** choisit d'abord des slices, puis **Grouper** (Ctrl+G) en fait un groupe ; elles peuvent aussi aller dans un groupe existant.
+
+La liste au-dessus du dessin choisit le screen affiché. Celle de droite montre ses **familles**, ou toutes ses **slices** une par une, dans l'ordre de l'Advanced Output ; passer la souris sur une ligne montre où elle est. Les pastilles ont la couleur des groupes, et le filtre **Pas prises** montre ce qui n'est pas dans le preset.
+
+**Enregistrer** (Ctrl+S) écrit les presets dans `Documents/Tahua/Slices/selections.xml`, et les plugins suivent. Une `*` signale ce qui n'est pas enregistré. Ctrl+Z annule, Ctrl+Y rétablit. **Relire** recharge le fichier Advanced Output après une modification dans Resolume.
+
+Pour utiliser les presets sur une autre machine, copie ce fichier et les fichiers Advanced Output.
+
 ## Développement
 
 Prérequis :
@@ -61,7 +78,10 @@ src-tauri/src/
   state.rs      versions installées (installed.json dans le dossier de données de l'app)
   installer.rs  vérification sha256, extraction, remplacement, détection de Resolume
   lib.rs        commandes appelées par l'UI
-src/main.ts     UI (TypeScript sans framework), index.html, src/styles.css
+  selections.rs lecture et écriture des sélections, liste des fichiers Advanced Output
+src/main.ts        UI des plugins (TypeScript sans framework), index.html, src/styles.css
+src/editor.ts      éditeur de sélections
+src/selections.ts  format des sélections (le même que common/slices/SliceSelection.h de tahua-plugins)
 ```
 
 Pour tester avec un autre catalogue, définis la variable d'environnement `TAHUA_MANIFEST_URL` avant de lancer l'app.

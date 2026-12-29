@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { confirmLeave, openEditor } from "./editor";
 
 // Mirrors the Rust types serialized by src-tauri/src/lib.rs.
 interface Plugin {
@@ -234,6 +235,7 @@ async function checkLauncherUpdate() {
   );
   $("install-update").addEventListener("click", async (event) => {
     const button = event.currentTarget as HTMLButtonElement;
+    if (!(await confirmLeave())) return;
     button.disabled = true;
     button.textContent = "Téléchargement…";
     try {
@@ -247,7 +249,18 @@ async function checkLauncherUpdate() {
   });
 }
 
+function showView(view: string) {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-in]")) el.hidden = el.dataset.in !== view;
+  for (const tab of document.querySelectorAll<HTMLElement>("[data-view]"))
+    tab.classList.toggle("current", tab.dataset.view === view);
+  if (view === "selections") openEditor(showError);
+}
+
 window.addEventListener("DOMContentLoaded", () => {
+  document.querySelector("nav.tabs")!.addEventListener("click", (event) => {
+    const view = (event.target as HTMLElement).dataset.view;
+    if (view) showView(view);
+  });
   $("refresh").addEventListener("click", refresh);
   $("update-all").addEventListener("click", updateAll);
 

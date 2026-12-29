@@ -14,6 +14,7 @@
   --effect: #3a6fc4;
   --source: #2a8a60;
   --mixer: #a13f8c;
+  --highlight: #ff00e5;
 
   color-scheme: light dark;
   accent-color: var(--accent);
@@ -232,4 +233,378 @@ footer {
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* --- views --- */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+.tabs button {
+  background: transparent;
+  color: var(--muted);
+}
+.tabs button.current {
+  background: var(--info-bg);
+  color: var(--text);
+}
+
+/* --- slice selections --- */
+
+#selections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 12px 16px;
+  /* Fills the window whatever the content, so that the lists scroll. */
+  flex: 1 1 0px;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 320px;
+}
+#selections.without-preset {
+  grid-template-columns: minmax(0, 1fr);
+}
+#selections.without-preset > #stage,
+#selections.without-preset > #blocks {
+  display: none;
+}
+
+.column,
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.head,
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar {
+  flex-wrap: wrap;
+}
+.bar {
+  grid-column: 1 / -1;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.bar select {
+  max-width: 260px;
+}
+#preset-list {
+  font-weight: 600;
+}
+#screen-list {
+  margin-left: auto;
+  max-width: 240px;
+}
+.head {
+  justify-content: space-between;
+}
+.head h2,
+dialog h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.spacer {
+  flex: 1;
+}
+.missing {
+  color: var(--update);
+}
+button.small {
+  padding: 3px 9px;
+}
+
+input[type="text"],
+input[type="search"],
+select {
+  font: inherit;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+}
+.missing:empty {
+  display: none;
+}
+
+.menu {
+  position: relative;
+}
+.menu summary {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  list-style: none;
+  cursor: pointer;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu-items {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 250px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.menu-items button {
+  padding: 5px 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.menu-items button:hover {
+  background: var(--info-bg);
+}
+.menu-items button.danger {
+  color: var(--danger);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  max-height: 40%;
+  flex-shrink: 0;
+}
+.rows.grow {
+  flex: 1;
+  max-height: none;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 8px;
+  border-radius: 7px;
+}
+.rows li.current {
+  background: var(--info-bg);
+}
+.rows .row {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.rows input[type="text"] {
+  flex: 1;
+  padding: 3px 6px;
+  border-color: transparent;
+  background: transparent;
+}
+.rows input[type="text"]:focus {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.rows li.singles {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 7px 7px;
+}
+.rows .on-row {
+  padding: 1px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.rows li:not(:hover, :focus-within, .current) .on-row {
+  visibility: hidden;
+}
+.rows .none {
+  padding: 8px;
+  color: var(--muted);
+}
+.key {
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.where {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 110px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.where > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.canvas-box {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+#canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  touch-action: none;
+}
+#canvas:focus {
+  outline: none;
+}
+#canvas path,
+#canvas rect {
+  vector-effect: non-scaling-stroke;
+}
+#canvas .frame {
+  fill: none;
+  stroke: var(--border);
+  pointer-events: none;
+}
+#canvas > path {
+  fill: var(--muted);
+  fill-opacity: 0.1;
+  fill-rule: evenodd;
+  stroke: var(--muted);
+  stroke-width: 1;
+  cursor: pointer;
+}
+#canvas > path.picked {
+  fill: var(--block, var(--text));
+  fill-opacity: 0.4;
+  stroke: var(--block, var(--text));
+}
+#canvas > path.picked.active {
+  fill-opacity: 0.75;
+}
+#canvas > path.dim {
+  fill-opacity: 0;
+  stroke: var(--muted);
+  stroke-opacity: 0.35;
+}
+#canvas > path.free {
+  fill: var(--text);
+  fill-opacity: 0.3;
+  stroke: var(--text);
+}
+#canvas > path.lit {
+  fill-opacity: 0.95;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+#canvas > path.chosen {
+  fill: var(--highlight);
+  fill-opacity: 0.5;
+  stroke: var(--highlight);
+  stroke-width: 2;
+}
+#canvas > path:hover {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+#canvas[data-tool="pan"],
+#canvas[data-tool="pan"] > path {
+  cursor: grab;
+}
+#canvas .highlight {
+  pointer-events: none;
+}
+#canvas .highlight path {
+  fill: var(--highlight);
+  fill-opacity: 0.85;
+  fill-rule: evenodd;
+  stroke: var(--highlight);
+  stroke-width: 3;
+}
+#canvas .marquee {
+  fill: var(--effect);
+  fill-opacity: 0.15;
+  stroke: var(--effect);
+  pointer-events: none;
+}
+/* As high as the bar that takes its place, so that the drawing does not move. */
+.hint,
+#chosen-bar {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+#hovered {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+dialog {
+  width: min(460px, 90vw);
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+dialog .rows {
+  margin: 12px 0;
+  max-height: 50vh;
+}
+dialog .rows li:hover {
+  background: var(--info-bg);
+}
+.dialog-actions {
+  display: flex;
+  gap: 8px;
 }
